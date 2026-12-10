@@ -1,16 +1,68 @@
 "use client";
 
 import { useState } from "react";
-
-const stats = [
-  { label: "Total Applications", value: 0 },
-  { label: "Interviews", value: 0 },
-  { label: "Offers", value: 0 },
-  { label: "Rejections", value: 0 },
-];
+type Application = {
+  id: string;
+  company: string;
+  jobTitle: string;
+  applicationDate: string;
+  status: string;
+};
 
 export default function Home() {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [company, setCompany] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [applicationDate, setApplicationDate] = useState("");
+  const [status, setStatus] = useState("Applied");
+  const [applications, setApplications] = useState<Application[]>([]);
+  const stats = [
+    {
+      label: "Total Applications",
+      value: applications.length,
+    },
+    {
+      label: "Interviews",
+      value: applications.filter(
+        (app) => app.status === "Interview"
+      ).length,
+    },
+    {
+      label: "Offers",
+      value: applications.filter(
+        (app) => app.status === "Offer"
+      ).length,
+    },
+    {
+      label: "Rejections",
+      value: applications.filter(
+        (app) => app.status === "Rejected"
+      ).length,
+    },
+  ];
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!company.trim() || !jobTitle.trim() || !applicationDate) {
+      return;
+    }
+
+    const newApplication = {
+      id: crypto.randomUUID(),
+      company: company.trim(),
+      jobTitle: jobTitle.trim(),
+      applicationDate,
+      status,
+    };
+
+    setApplications((prev) => [...prev, newApplication]);
+
+    setCompany("");
+    setJobTitle("");
+    setApplicationDate("");
+    setStatus("Applied");
+    setIsFormOpen(false);
+  }
   return (
     <main className="min-h-screen bg-slate-950 p-8 text-white">
       <div className="mx-auto max-w-6xl">
@@ -37,99 +89,142 @@ export default function Home() {
             </div>
           ))}
         </div>
-         
-<section className="mt-10 rounded-xl border border-slate-800 bg-slate-900 p-6">
-  <div className="mb-6 flex items-center justify-between">
-    <h2 className="text-xl font-semibold">
-      Recent Applications
-    </h2>
 
-    
-<button
-  onClick={() => setIsFormOpen(true)}
-  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
->
-  + Add Application
-</button>
+        <section className="mt-10 rounded-xl border border-slate-800 bg-slate-900 p-6">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">
+              Recent Applications
+            </h2>
 
-  </div>
 
-  <div className="rounded-lg border border-dashed border-slate-700 py-12 text-center">
-    <p className="text-slate-400">
-      No applications yet.
-    </p>
-    <p className="mt-2 text-sm text-slate-500">
-      Your internship applications will appear here.
-    </p>
-  </div>
-</section>
+            <button
+              onClick={() => setIsFormOpen(true)}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+            >
+              + Add Application
+            </button>
+
+          </div>
+
+          {applications.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-700 py-12 text-center">
+              <p className="text-slate-400">
+                No applications yet.
+              </p>
+              <p className="mt-2 text-sm text-slate-500">
+                Your internship applications will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {applications.map((application) => (
+                <div
+                  key={application.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800 p-4"
+                >
+                  <div>
+                    <h3 className="font-semibold">
+                      {application.company}
+                    </h3>
+                    <p className="text-sm text-slate-400">
+                      {application.jobTitle}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Applied: {application.applicationDate}
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-sm text-indigo-300">
+                    {application.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-    {isFormOpen && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-    <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
-      <h2 className="mb-6 text-xl font-semibold">
-        Add Application
-      </h2>
+      {isFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
+            <h2 className="mb-6 text-xl font-semibold">
+              Add Application
+            </h2>
 
-      <form className="space-y-4">
-  <div>
-    <label className="mb-1 block text-sm text-slate-300">
-      Company Name
-    </label>
-    <input
-      type="text"
-      placeholder="e.g. Amazon"
-      required
-      className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
-    />
-  </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">
+                  Company Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Amazon"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
+                />
+              </div>
 
-  <div>
-    <label className="mb-1 block text-sm text-slate-300">
-      Job Title
-    </label>
-    <input
-      type="text"
-      placeholder="e.g. Software Engineer Intern"
-      required
-      className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
-    />
-  </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">
+                  Job Title
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Software Engineer Intern"
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
+                />
+              </div>
 
-  <div>
-    <label className="mb-1 block text-sm text-slate-300">
-      Application Date
-    </label>
-    <input
-      type="date"
-      required
-      className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
-    />
-  </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">
+                  Application Date
+                </label>
+                <input
+                  type="date"
+                  value={applicationDate}
+                  onChange={(e) => setApplicationDate(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
+                />
+              </div>
 
-  <div>
-    <label className="mb-1 block text-sm text-slate-300">
-      Status
-    </label>
-    <select className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white">
-      <option>Applied</option>
-      <option>Online Assessment</option>
-      <option>Interview</option>
-      <option>Offer</option>
-      <option>Rejected</option>
-    </select>
-  </div>
-</form>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">
+                  Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
+                >
+                  <option>Applied</option>
+                  <option>Online Assessment</option>
+                  <option>Interview</option>
+                  <option>Offer</option>
+                  <option>Rejected</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white hover:bg-indigo-500"
+              >
+                Submit Application
+              </button>
+            </form>
 
-      <button
-        onClick={() => setIsFormOpen(false)}
-        className="mt-6 rounded-lg bg-slate-700 px-4 py-2 text-white hover:bg-slate-600"
-      >
-        Cancel
-      </button>
-    </div>
-  </div>
-)}
+            <button
+              onClick={() => setIsFormOpen(false)}
+              className="mt-6 rounded-lg bg-slate-700 px-4 py-2 text-white hover:bg-slate-600"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
