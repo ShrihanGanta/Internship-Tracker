@@ -40,6 +40,11 @@ export default function Home() {
       ).length,
     },
   ];
+  function handleDelete(id: string) {
+    setApplications((prev) =>
+      prev.filter((application) => application.id !== id)
+    );
+  }
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -134,9 +139,18 @@ export default function Home() {
                     </p>
                   </div>
 
-                  <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-sm text-indigo-300">
-                    {application.status}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-indigo-500/20 px-3 py-1 text-sm text-indigo-300">
+                      {application.status}
+                    </span>
+
+                    <button
+                      onClick={() => handleDelete(application.id)}
+                      className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400 hover:bg-red-500/20"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
