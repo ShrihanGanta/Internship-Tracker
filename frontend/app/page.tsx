@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 type Application = {
   id: string;
   company: string;
@@ -9,6 +9,9 @@ type Application = {
   status: string;
 };
 
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
 export default function Home() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [company, setCompany] = useState("");
@@ -16,6 +19,29 @@ export default function Home() {
   const [applicationDate, setApplicationDate] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState<Application[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchApplications() {
+      try {
+        const response = await fetch(`${API_URL}/applications`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch applications");
+        }
+
+        const data = await response.json();
+        setApplications(data);
+      } catch {
+        setError("Unable to connect to the backend.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchApplications();
+  }, []);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -70,10 +96,27 @@ export default function Home() {
       return a.company.localeCompare(b.company);
     });
 
-  function handleDelete(id: string) {
-    setApplications((prev) =>
-      prev.filter((application) => application.id !== id)
-    );
+  async function handleDelete(id: string) {
+    try {
+      setError("");
+
+      const response = await fetch(
+        `${API_URL}/applications/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete application");
+      }
+
+      setApplications((prev) =>
+        prev.filter((app) => app.id !== id)
+      );
+    } catch {
+      setError("Failed to delete application. Please try again.");
+    }
   }
 
   function handleEdit(application: Application) {
@@ -94,32 +137,56 @@ export default function Home() {
     setIsFormOpen(false);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!company.trim() || !jobTitle.trim() || !applicationDate) {
       return;
     }
 
-    const newApplication: Application = {
-      id: editingId ?? crypto.randomUUID(),
+    const applicationData = {
       company: company.trim(),
       jobTitle: jobTitle.trim(),
       applicationDate,
       status,
     };
 
-    if (editingId) {
-      setApplications((prev) =>
-        prev.map((app) =>
-          app.id === editingId ? newApplication : app
-        )
-      );
-    } else {
-      setApplications((prev) => [...prev, newApplication]);
-    }
+    try {
+      setError("");
 
-    resetForm();
+      const response = await fetch(
+        editingId
+          ? `${API_URL}/applications/${editingId}`
+          : `${API_URL}/applications`,
+        {
+          method: editingId ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(applicationData),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to save application");
+      }
+
+      const savedApplication = await response.json();
+
+      if (editingId) {
+        setApplications((prev) =>
+          prev.map((app) =>
+            app.id === editingId ? savedApplication : app
+          )
+        );
+      } else {
+        setApplications((prev) => [...prev, savedApplication]);
+      }
+
+      resetForm();
+    } catch {
+      setError("Failed to save application. Please try again.");
+    }
   }
 
   return (
@@ -198,7 +265,20 @@ export default function Home() {
             </select>
           </div>
 
-          {filteredApplications.length === 0 ? (
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400"
+            >
+              {error}
+            </div>
+          )}
+
+          {isLoading ? (
+            <p className="py-8 text-center text-slate-400">
+              Loading applications...
+            </p>
+          ) : filteredApplications.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-700 py-12 text-center">
               <p className="text-slate-400">
                 {applications.length === 0
