@@ -17,6 +17,9 @@ export default function Home() {
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState<Application[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [sortOrder, setSortOrder] = useState("Newest");
   const stats = [
     {
       label: "Total Applications",
@@ -41,6 +44,32 @@ export default function Home() {
       ).length,
     },
   ];
+
+  const filteredApplications = applications
+    .filter((app) => {
+      const query = searchQuery.toLowerCase().trim();
+
+      const matchesSearch =
+        app.company.toLowerCase().includes(query) ||
+        app.jobTitle.toLowerCase().includes(query);
+
+      const matchesStatus =
+        statusFilter === "All" || app.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortOrder === "Newest") {
+        return b.applicationDate.localeCompare(a.applicationDate);
+      }
+
+      if (sortOrder === "Oldest") {
+        return a.applicationDate.localeCompare(b.applicationDate);
+      }
+
+      return a.company.localeCompare(b.company);
+    });
+
   function handleDelete(id: string) {
     setApplications((prev) =>
       prev.filter((application) => application.id !== id)
@@ -136,10 +165,45 @@ export default function Home() {
 
           </div>
 
-          {applications.length === 0 ? (
+          <div className="mb-6 flex flex-wrap gap-3">
+            <input
+              type="text"
+              placeholder="Search companies or job titles..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-white"
+            />
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-white"
+            >
+              <option value="All">All Statuses</option>
+              <option>Applied</option>
+              <option>Online Assessment</option>
+              <option>Interview</option>
+              <option>Offer</option>
+              <option>Rejected</option>
+            </select>
+
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-white"
+            >
+              <option value="Newest">Newest First</option>
+              <option value="Oldest">Oldest First</option>
+              <option value="Alphabetical">Company A-Z</option>
+            </select>
+          </div>
+
+          {filteredApplications.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-700 py-12 text-center">
               <p className="text-slate-400">
-                No applications yet.
+                {applications.length === 0
+                  ? "No applications yet."
+                  : "No matching applications found."}
               </p>
               <p className="mt-2 text-sm text-slate-500">
                 Your internship applications will appear here.
@@ -147,7 +211,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="space-y-3">
-              {applications.map((application) => (
+              {filteredApplications.map((application) => (
                 <div
                   key={application.id}
                   className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800 p-4"
