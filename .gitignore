@@ -8,3 +8,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# Automated testing
+*.db
+.pytest_cache/
+__pycache__/
+*.pyc
