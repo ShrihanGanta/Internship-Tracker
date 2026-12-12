@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from uuid import uuid4
 
 from database import engine, Base, get_db
-from models import Application
+from models import Application, User
+from routes_auth import router as auth_router
+from dependencies import get_current_user
 
 Base.metadata.create_all(bind=engine)
 
@@ -18,6 +20,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
 
 
 class ApplicationCreate(BaseModel):
@@ -47,8 +51,13 @@ def health():
     "/applications",
     response_model=list[ApplicationResponse]
 )
-def get_applications(db: Session = Depends(get_db)):
-    return db.query(Application).all()
+def get_applications(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return db.query(Application).filter(
+        Application.user_id == current_user.id
+    ).all()
 
 
 @app.post(
@@ -58,10 +67,12 @@ def get_applications(db: Session = Depends(get_db)):
 )
 def create_application(
     data: ApplicationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     application = Application(
         id=str(uuid4()),
+        user_id=current_user.id,
         **data.model_dump()
     )
 
@@ -79,10 +90,12 @@ def create_application(
 def update_application(
     application_id: str,
     data: ApplicationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     application = db.query(Application).filter(
-        Application.id == application_id
+        Application.id == application_id,
+        Application.user_id == current_user.id
     ).first()
 
     if not application:
@@ -103,10 +116,12 @@ def update_application(
 @app.delete("/applications/{application_id}")
 def delete_application(
     application_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     application = db.query(Application).filter(
-        Application.id == application_id
+        Application.id == application_id,
+        Application.user_id == current_user.id
     ).first()
 
     if not application:
