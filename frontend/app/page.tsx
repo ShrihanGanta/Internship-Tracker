@@ -10,6 +10,7 @@ type Application = {
 };
 
 import AuthForm from "./components/AuthForm";
+import Analytics from "./components/Analytics";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -300,6 +301,8 @@ export default function Home() {
             </div>
           ))}
         </div>
+
+        <Analytics applications={applications} />
 
         <section className="mt-10 rounded-xl border border-slate-800 bg-slate-900 p-6">
           <div className="mb-6 flex items-center justify-between">
