@@ -9,10 +9,33 @@ type Application = {
   status: string;
 };
 
+import AuthForm from "./components/AuthForm";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function Home() {
+  const [token, setToken] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    const savedToken = sessionStorage.getItem("interntrack_token");
+    setToken(savedToken);
+    setAuthReady(true);
+  }, []);
+
+  function handleLogin(newToken: string) {
+    sessionStorage.setItem("interntrack_token", newToken);
+    setToken(newToken);
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem("interntrack_token");
+    setToken(null);
+    setApplications([]);
+    setError("");
+    resetForm();
+  }
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [company, setCompany] = useState("");
   const [jobTitle, setJobTitle] = useState("");
@@ -23,25 +46,61 @@ export default function Home() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
     async function fetchApplications() {
+      setIsLoading(true);
+      setError("");
+
       try {
-        const response = await fetch(`${API_URL}/applications`);
+        const response = await fetch(
+          `${API_URL}/applications`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (response.status === 401) {
+          sessionStorage.removeItem("interntrack_token");
+          setToken(null);
+          setApplications([]);
+          return;
+        }
 
         if (!response.ok) {
           throw new Error("Failed to fetch applications");
         }
 
         const data = await response.json();
-        setApplications(data);
+
+        if (!controller.signal.aborted) {
+          setApplications(data);
+        }
       } catch {
-        setError("Unable to connect to the backend.");
+        if (!controller.signal.aborted) {
+          setError("Unable to retrieve applications.");
+        }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     }
 
     fetchApplications();
-  }, []);
+
+    return () => controller.abort();
+  }, [token]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -104,8 +163,16 @@ export default function Home() {
         `${API_URL}/applications/${id}`,
         {
           method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
+
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
 
       if (!response.ok) {
         throw new Error("Failed to delete application");
@@ -162,10 +229,16 @@ export default function Home() {
           method: editingId ? "PUT" : "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(applicationData),
         }
       );
+
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
 
       if (!response.ok) {
         throw new Error("Failed to save application");
@@ -187,6 +260,18 @@ export default function Home() {
     } catch {
       setError("Failed to save application. Please try again.");
     }
+  }
+
+  if (!authReady) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        Loading InternTrack...
+      </main>
+    );
+  }
+
+  if (!token) {
+    return <AuthForm onLogin={handleLogin} />;
   }
 
   return (
@@ -223,12 +308,21 @@ export default function Home() {
             </h2>
 
 
-            <button
-              onClick={() => setIsFormOpen(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-            >
-              + Add Application
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => setIsFormOpen(true)}
+                className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
+              >
+                + Add Application
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 font-medium text-white hover:bg-slate-700"
+              >
+                Logout
+              </button>
+            </div>
 
           </div>
 
