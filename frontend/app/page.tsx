@@ -16,6 +16,7 @@ export default function Home() {
   const [applicationDate, setApplicationDate] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState<Application[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const stats = [
     {
       label: "Total Applications",
@@ -45,6 +46,25 @@ export default function Home() {
       prev.filter((application) => application.id !== id)
     );
   }
+
+  function handleEdit(application: Application) {
+    setEditingId(application.id);
+    setCompany(application.company);
+    setJobTitle(application.jobTitle);
+    setApplicationDate(application.applicationDate);
+    setStatus(application.status);
+    setIsFormOpen(true);
+  }
+
+  function resetForm() {
+    setCompany("");
+    setJobTitle("");
+    setApplicationDate("");
+    setStatus("Applied");
+    setEditingId(null);
+    setIsFormOpen(false);
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -52,22 +72,27 @@ export default function Home() {
       return;
     }
 
-    const newApplication = {
-      id: crypto.randomUUID(),
+    const newApplication: Application = {
+      id: editingId ?? crypto.randomUUID(),
       company: company.trim(),
       jobTitle: jobTitle.trim(),
       applicationDate,
       status,
     };
 
-    setApplications((prev) => [...prev, newApplication]);
+    if (editingId) {
+      setApplications((prev) =>
+        prev.map((app) =>
+          app.id === editingId ? newApplication : app
+        )
+      );
+    } else {
+      setApplications((prev) => [...prev, newApplication]);
+    }
 
-    setCompany("");
-    setJobTitle("");
-    setApplicationDate("");
-    setStatus("Applied");
-    setIsFormOpen(false);
+    resetForm();
   }
+
   return (
     <main className="min-h-screen bg-slate-950 p-8 text-white">
       <div className="mx-auto max-w-6xl">
@@ -145,6 +170,13 @@ export default function Home() {
                     </span>
 
                     <button
+                      onClick={() => handleEdit(application)}
+                      className="rounded-lg bg-blue-500/10 px-3 py-2 text-sm text-blue-400 hover:bg-blue-500/20"
+                    >
+                      Edit
+                    </button>
+
+                    <button
                       onClick={() => handleDelete(application.id)}
                       className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-400 hover:bg-red-500/20"
                     >
@@ -161,7 +193,7 @@ export default function Home() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
           <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
             <h2 className="mb-6 text-xl font-semibold">
-              Add Application
+              {editingId ? "Edit Application" : "Add Application"}
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -226,12 +258,12 @@ export default function Home() {
                 type="submit"
                 className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white hover:bg-indigo-500"
               >
-                Submit Application
+                {editingId ? "Save Changes" : "Submit Application"}
               </button>
             </form>
 
             <button
-              onClick={() => setIsFormOpen(false)}
+              onClick={resetForm}
               className="mt-6 rounded-lg bg-slate-700 px-4 py-2 text-white hover:bg-slate-600"
             >
               Cancel
