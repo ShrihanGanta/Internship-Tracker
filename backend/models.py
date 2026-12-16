@@ -25,6 +25,7 @@ class Application(Base):
     jobTitle = Column(String, nullable=False)
     applicationDate = Column(String, nullable=False)
     status = Column(String, nullable=False, default="Applied")
+    applicationUrl = Column(String, nullable=True)
 
     created_at = Column(
         DateTime(timezone=True),

@@ -178,3 +178,120 @@ def test_user_data_isolation():
     )
 
     assert response.status_code == 404
+
+def application_payload():
+    return {
+        "company": "Amazon",
+        "jobTitle": "Software Engineer Intern",
+        "applicationDate": "2026-12-16",
+        "status": "Applied",
+    }
+    
+
+
+def test_create_application_with_url():
+    headers = create_test_user()
+    payload = application_payload()
+    payload["applicationUrl"] = "https://www.amazon.jobs/"
+
+    response = client.post(
+        "/applications", headers=headers, json=payload
+    )
+
+    assert response.status_code == 201
+    assert response.json()["applicationUrl"] == payload["applicationUrl"]
+
+    response = client.get("/applications", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()[0]["applicationUrl"] == payload["applicationUrl"]
+
+
+def test_create_application_without_url():
+    headers = create_test_user()
+
+    response = client.post(
+        "/applications",
+        headers=headers,
+        json=application_payload(),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["applicationUrl"] is None
+
+
+def test_update_application_url():
+    headers = create_test_user()
+    payload = application_payload()
+    payload["applicationUrl"] = "https://www.amazon.jobs/"
+
+    response = client.post(
+        "/applications", headers=headers, json=payload
+    )
+
+    assert response.status_code == 201
+    application_id = response.json()["id"]
+
+    payload["applicationUrl"] = "https://www.google.com/"
+
+    response = client.put(
+        f"/applications/{application_id}",
+        headers=headers,
+        json=payload,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["applicationUrl"] == payload["applicationUrl"]
+
+
+def test_remove_application_url():
+    headers = create_test_user()
+    payload = application_payload()
+    payload["applicationUrl"] = "https://www.amazon.jobs/"
+
+    response = client.post(
+        "/applications", headers=headers, json=payload
+    )
+
+    assert response.status_code == 201
+    application_id = response.json()["id"]
+
+    payload["applicationUrl"] = None
+
+    response = client.put(
+        f"/applications/{application_id}",
+        headers=headers,
+        json=payload,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["applicationUrl"] is None
+
+    response = client.get("/applications", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()[0]["applicationUrl"] is None
+
+
+def test_invalid_application_url():
+    headers = create_test_user()
+    payload = application_payload()
+    payload["applicationUrl"] = "not-a-valid-url"
+
+    response = client.post(
+        "/applications", headers=headers, json=payload
+    )
+
+    assert response.status_code == 422
+
+
+def test_unsafe_application_url():
+    headers = create_test_user()
+    payload = application_payload()
+    payload["applicationUrl"] = "javascript:alert(1)"
+
+    response = client.post(
+        "/applications", headers=headers, json=payload
+    )
+
+    assert response.status_code == 422

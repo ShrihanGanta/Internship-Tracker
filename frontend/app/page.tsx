@@ -7,6 +7,7 @@ type Application = {
   jobTitle: string;
   applicationDate: string;
   status: string;
+  applicationUrl?: string | null;
 };
 
 import AuthForm from "./components/AuthForm";
@@ -42,6 +43,7 @@ export default function Home() {
   const [jobTitle, setJobTitle] = useState("");
   const [applicationDate, setApplicationDate] = useState("");
   const [status, setStatus] = useState("Applied");
+  const [applicationUrl, setApplicationUrl] = useState("");
   const [applications, setApplications] = useState<Application[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -193,6 +195,7 @@ export default function Home() {
     setJobTitle(application.jobTitle);
     setApplicationDate(application.applicationDate);
     setStatus(application.status);
+    setApplicationUrl(application.applicationUrl ?? "");
     setIsFormOpen(true);
   }
 
@@ -201,6 +204,7 @@ export default function Home() {
     setJobTitle("");
     setApplicationDate("");
     setStatus("Applied");
+    setApplicationUrl("");
     setEditingId(null);
     setIsFormOpen(false);
   }
@@ -217,6 +221,7 @@ export default function Home() {
       jobTitle: jobTitle.trim(),
       applicationDate,
       status,
+      applicationUrl: applicationUrl.trim() || null,
     };
 
     try {
@@ -403,6 +408,17 @@ export default function Home() {
                     <p className="mt-1 text-xs text-slate-500">
                       Applied: {application.applicationDate}
                     </p>
+                    {application.applicationUrl &&
+                      /^https?:\/\//i.test(application.applicationUrl) && (
+                        <a
+                          href={application.applicationUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-block text-sm text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
+                          View Application ↗
+                        </a>
+                      )}
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -494,6 +510,23 @@ export default function Home() {
                   <option>Offer</option>
                   <option>Rejected</option>
                 </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="applicationUrl"
+                  className="mb-1 block text-sm text-slate-300"
+                >
+                  Application Portal URL (Optional)
+                </label>
+                <input
+                  id="applicationUrl"
+                  type="url"
+                  placeholder="https://company.com/careers"
+                  value={applicationUrl}
+                  onChange={(e) => setApplicationUrl(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
+                />
               </div>
               <button
                 type="submit"
