@@ -1,8 +1,9 @@
 import os
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, HttpUrl, field_validator
 from sqlalchemy.orm import Session
 from uuid import uuid4
 
@@ -35,6 +36,18 @@ class ApplicationCreate(BaseModel):
     jobTitle: str
     applicationDate: str
     status: str = "Applied"
+    applicationUrl: Optional[str] = None
+
+    @field_validator("applicationUrl", mode="before")
+    @classmethod
+    def validate_application_url(cls, value):
+        if value is None:
+            return None
+
+        if isinstance(value, str) and not value.strip():
+            return None
+
+        return str(HttpUrl(value))
 
 
 class ApplicationResponse(ApplicationCreate):
