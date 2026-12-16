@@ -12,6 +12,7 @@ A full-stack web application for tracking internship applications and visualizin
 - User registration and login with JWT authentication
 - Password hashing using Argon2
 - Add, edit, and delete internship applications
+- Optional application portal URLs with direct access to company application portals
 - Search applications by company or job title
 - Filter by application status and sort by date or company
 - Interactive analytics with application status distribution and monthly trends
@@ -94,6 +95,16 @@ Backend: http://localhost:8000
 
 API Documentation: http://localhost:8000/docs
 
+### Database Migration
+
+For existing PostgreSQL databases created before application portal URLs were introduced, run the following command after starting the containers:
+
+```bash
+docker compose exec backend python migrate_application_url.py
+```
+
+This migration adds the optional application URL column without deleting existing application data. Fresh database installations do not require this step.
+
 ### Stop Development
 
 ```bash
@@ -104,9 +115,9 @@ docker compose down
 
 **Authentication:** Create an account or log in to access your personal dashboard.
 
-**Applications:** Add internship applications with company names, job titles, application dates, and statuses.
+**Applications:** Add internship applications with company names, job titles, application dates, statuses, and optional application portal URLs.
 
-**Dashboard:** Search, filter, sort, edit, and delete existing applications.
+**Dashboard:** Search, filter, sort, edit, and delete existing applications, or access company application portals directly through saved links.
 
 **Analytics:** Visualize application distribution, monthly application activity, and recruiting statistics.
 
@@ -123,6 +134,7 @@ Internship-Tracker/
 │   ├── database.py
 │   ├── dependencies.py
 │   ├── main.py
+│   ├── migrate_application_url.py
 │   ├── models.py
 │   ├── routes_auth.py
 │   ├── schemas.py
@@ -167,7 +179,7 @@ Application endpoints require JWT authentication.
 
 ## Testing
 
-The backend includes six automated tests covering:
+The backend includes 12 automated tests covering:
 
 - Health endpoint
 - Unauthorized access
@@ -175,6 +187,12 @@ The backend includes six automated tests covering:
 - Application creation
 - Application CRUD operations
 - User data isolation
+- Application creation with a valid portal URL
+- Application creation without a portal URL
+- Application URL updates
+- Application URL removal
+- Invalid URL rejection
+- Unsafe URL protocol rejection
 
 GitHub Actions runs the backend test suite, TypeScript type checking, and frontend production build validation on pushes and pull requests to the main branch.
 
